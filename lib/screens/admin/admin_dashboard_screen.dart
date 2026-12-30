@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../theme/anistrime_theme.dart';
 import '../../widgets/artwork_image.dart';
 import 'anime_editor_screen.dart';
+import 'auto_import_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -575,7 +576,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1F1600),
+                foregroundColor: AniColors.gold,
+                side: const BorderSide(color: AniColors.gold, width: 1.2),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+              label: const Text(
+                'Auto-Import by Name (AniList + TMDB)',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AutoImportScreen()),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: TextField(
             onChanged: (v) => setState(() => _contentSearch = v),
             decoration: const InputDecoration(
@@ -1090,6 +1116,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final s = state.settings;
     final labelCtrl = TextEditingController(text: s.secondaryServerLabel);
     final bannerCtrl = TextEditingController(text: s.announcementBanner);
+    final tmdbCtrl = TextEditingController(text: s.tmdbApiKey);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
@@ -1169,6 +1196,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
               ),
               const SizedBox(height: 10),
+              TextField(
+                controller: tmdbCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'TMDB API Key (HD Posters & Backdrops)',
+                  hintText: 'Your TMDB v3 API key',
+                  prefixIcon: Icon(
+                    Icons.image_search_rounded,
+                    color: AniColors.emerald,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Maintenance Mode'),
@@ -1195,10 +1234,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                             ? 'Server 2'
                             : labelCtrl.text.trim(),
                         announcementBanner: bannerCtrl.text.trim(),
+                        tmdbApiKey: tmdbCtrl.text.trim(),
                       ),
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Streaming settings saved!')),
+                      const SnackBar(
+                        content: Text('Streaming & TMDB settings saved!'),
+                      ),
                     );
                   },
                   child: const Text(

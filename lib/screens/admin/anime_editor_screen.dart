@@ -5,11 +5,17 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../theme/anistrime_theme.dart';
 import '../../widgets/artwork_image.dart';
+import 'auto_import_screen.dart';
 
 class AnimeEditorScreen extends StatefulWidget {
   final AnimeItem? existingItem;
+  final bool isNewPrefill;
 
-  const AnimeEditorScreen({super.key, this.existingItem});
+  const AnimeEditorScreen({
+    super.key,
+    this.existingItem,
+    this.isNewPrefill = false,
+  });
 
   @override
   State<AnimeEditorScreen> createState() => _AnimeEditorScreenState();
@@ -101,7 +107,7 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final state = context.read<AppState>();
     final now = DateTime.now();
-    final isNew = widget.existingItem == null;
+    final isNew = widget.existingItem == null || widget.isNewPrefill;
     final id =
         widget.existingItem?.id ??
         '${_titleCtrl.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${now.millisecondsSinceEpoch}';
@@ -408,7 +414,7 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isEdit = widget.existingItem != null;
+    final isEdit = widget.existingItem != null && !widget.isNewPrefill;
     return Scaffold(
       backgroundColor: AniColors.bg,
       appBar: AppBar(
@@ -433,6 +439,57 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
           children: [
+            // Auto-Fill from AniList + TMDB APIs
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1F1600),
+                  foregroundColor: AniColors.gold,
+                  side: const BorderSide(color: AniColors.gold, width: 1.2),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 20),
+                label: const Text(
+                  'Auto-Fill from AniList + TMDB Poster',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                ),
+                onPressed: () async {
+                  final picked = await Navigator.of(context).push<AnimeItem>(
+                    MaterialPageRoute(
+                      builder: (_) => const AutoImportScreen(returnResult: true),
+                    ),
+                  );
+                  if (picked == null || !mounted) return;
+                  setState(() {
+                    _type = picked.type;
+                    _titleCtrl.text = picked.title;
+                    _subtitleCtrl.text = picked.subtitle;
+                    _descCtrl.text = picked.description;
+                    _posterCtrl.text = picked.posterUrl;
+                    _bannerCtrl.text = picked.bannerUrl;
+                    _yearCtrl.text = '${picked.year}';
+                    _ratingCtrl.text = picked.rating.toStringAsFixed(1);
+                    _durationCtrl.text = picked.durationLabel;
+                    _studioCtrl.text = picked.studio;
+                    _maturity = picked.maturityRating;
+                    _airingStatus = picked.airingStatus;
+                    _genres = [...picked.genres];
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Auto-filled "${picked.title}" with TMDB poster & AniList details!',
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 14),
             // Live Card Preview
             const Text(
               'Live Card Preview',
@@ -574,7 +631,7 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
             ),
 
             const SizedBox(height: 16),
-            // Artwork URLs + Preset Pickers
+            // Artwork URLs + Preset & TMDB Pickers
             Row(
               children: [
                 Expanded(
@@ -586,7 +643,30 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  tooltip: 'Fetch HD poster from TMDB',
+                  style: IconButton.styleFrom(
+                    backgroundColor: AniColors.emerald.withValues(alpha: 0.2),
+                    foregroundColor: AniColors.emerald,
+                  ),
+                  onPressed: () => showTmdbPosterPicker(
+                    context: context,
+                    initialQuery: _titleCtrl.text.trim(),
+                    onPicked: (art) {
+                      setState(() {
+                        if (art.posterUrl.isNotEmpty) {
+                          _posterCtrl.text = art.posterUrl;
+                        }
+                        if (art.backdropUrl.isNotEmpty) {
+                          _bannerCtrl.text = art.backdropUrl;
+                        }
+                      });
+                    },
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                ),
+                const SizedBox(width: 4),
                 IconButton.filledTonal(
                   tooltip: 'Pick built-in poster',
                   onPressed: () => _pickBundledArt(isBanner: false),
@@ -606,7 +686,31 @@ class _AnimeEditorScreenState extends State<AnimeEditorScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  tooltip: 'Fetch HD backdrop from TMDB',
+                  style: IconButton.styleFrom(
+                    backgroundColor: AniColors.emerald.withValues(alpha: 0.2),
+                    foregroundColor: AniColors.emerald,
+                  ),
+                  onPressed: () => showTmdbPosterPicker(
+                    context: context,
+                    initialQuery: _titleCtrl.text.trim(),
+                    onPicked: (art) {
+                      setState(() {
+                        if (art.backdropUrl.isNotEmpty) {
+                          _bannerCtrl.text = art.backdropUrl;
+                        }
+                        if (art.posterUrl.isNotEmpty &&
+                            _posterCtrl.text.trim().isEmpty) {
+                          _posterCtrl.text = art.posterUrl;
+                        }
+                      });
+                    },
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                ),
+                const SizedBox(width: 4),
                 IconButton.filledTonal(
                   tooltip: 'Pick built-in banner',
                   onPressed: () => _pickBundledArt(isBanner: true),

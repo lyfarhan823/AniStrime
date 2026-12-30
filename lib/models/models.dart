@@ -482,6 +482,8 @@ class ActivityLog {
 }
 
 class AppSettings {
+  static const String defaultTmdbApiKey = 'e5217b19ceb4f642777872376eee47a5';
+
   final bool secondaryServerEnabled;
   final String secondaryServerLabel;
   final StreamSourceType secondaryServerDefaultType;
@@ -489,6 +491,7 @@ class AppSettings {
   final String announcementBanner;
   final bool maintenanceMode;
   final bool autoplayNext;
+  final String tmdbApiKey;
 
   const AppSettings({
     this.secondaryServerEnabled = true,
@@ -498,6 +501,7 @@ class AppSettings {
     this.announcementBanner = '',
     this.maintenanceMode = false,
     this.autoplayNext = true,
+    this.tmdbApiKey = defaultTmdbApiKey,
   });
 
   AppSettings copyWith({
@@ -508,6 +512,7 @@ class AppSettings {
     String? announcementBanner,
     bool? maintenanceMode,
     bool? autoplayNext,
+    String? tmdbApiKey,
   }) {
     return AppSettings(
       secondaryServerEnabled:
@@ -519,6 +524,7 @@ class AppSettings {
       announcementBanner: announcementBanner ?? this.announcementBanner,
       maintenanceMode: maintenanceMode ?? this.maintenanceMode,
       autoplayNext: autoplayNext ?? this.autoplayNext,
+      tmdbApiKey: tmdbApiKey ?? this.tmdbApiKey,
     );
   }
 
@@ -530,6 +536,7 @@ class AppSettings {
     'announcementBanner': announcementBanner,
     'maintenanceMode': maintenanceMode,
     'autoplayNext': autoplayNext,
+    'tmdbApiKey': tmdbApiKey,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -545,5 +552,9 @@ class AppSettings {
     announcementBanner: json['announcementBanner'] as String? ?? '',
     maintenanceMode: json['maintenanceMode'] as bool? ?? false,
     autoplayNext: json['autoplayNext'] as bool? ?? true,
+    tmdbApiKey:
+        (json['tmdbApiKey'] as String?)?.trim().isNotEmpty == true
+        ? (json['tmdbApiKey'] as String).trim()
+        : defaultTmdbApiKey,
   );
 }
